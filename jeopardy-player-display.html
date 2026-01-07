@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeopardy - Player Display</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0c0c52 0%, #1a1a8f 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 4em;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .round-indicator {
+            font-size: 2em;
+            margin: 15px 0;
+            color: #ffd700;
+        }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .player {
+            background: rgba(255,255,255,0.15);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .player.active {
+            background: rgba(255,215,0,0.4);
+            border: 4px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255,215,0,0.6);
+            transform: scale(1.1);
+        }
+
+        .player-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .player-score {
+            font-size: 2.2em;
+            color: #ffd700;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .category {
+            background: #0c0c52;
+            padding: 20px 10px;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.2em;
+            border: 3px solid #ffd700;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .clue {
+            background: #0c0c52;
+            padding: 40px 10px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ffd700;
+            border: 3px solid #ffd700;
+            transition: all 0.3s;
+            min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .clue:hover:not(.used) {
+            background: #1a1a8f;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255,215,0,0.5);
+        }
+
+        .clue.used {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            border-color: #666;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #0c0c52;
+            padding: 60px;
+            border-radius: 15px;
+            max-width: 1200px;
+            width: 90%;
+            border: 4px solid #ffd700;
+            position: relative;
+        }
+
+        .modal-value {
+            font-size: 4em;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .modal-clue {
+            font-size: 2.5em;
+            text-align: center;
+            margin-bottom: 40px;
+            line-height: 1.5;
+        }
+
+        .modal-answer {
+            font-size: 2em;
+            text-align: center;
+            color: #4CAF50;
+            margin-top: 30px;
+            padding: 30px;
+            background: rgba(76,175,80,0.2);
+            border-radius: 10px;
+            border: 3px solid #4CAF50;
+        }
+
+        .final-jeopardy {
+            text-align: center;
+            padding: 60px;
+        }
+
+        .final-category {
+            font-size: 3.5em;
+            margin-bottom: 40px;
+            color: #ffd700;
+        }
+
+        .final-clue {
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            padding: 40px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            line-height: 1.5;
+        }
+
+        .final-answer {
+            font-size: 2.5em;
+            color: #4CAF50;
+            padding: 40px;
+            background: rgba(76,175,80,0.2);
+            border-radius: 15px;
+            border: 3px solid #4CAF50;
+            margin-top: 40px;
+        }
+
+        .wager-display {
+            background: rgba(255,255,255,0.15);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            font-size: 1.5em;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .waiting-message {
+            text-align: center;
+            padding: 100px;
+            font-size: 2em;
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="waitingScreen">
+            <div class="waiting-message">
+                <h1 style="font-size: 4em; margin-bottom: 30px;">🎮 JEOPARDY! 🎮</h1>
+                <p>Waiting for host to start the game...</p>
+            </div>
+        </div>
+
+        <div id="gameDisplay" class="hidden">
+            <div class="header">
+                <h1>🎮 JEOPARDY! 🎮</h1>
+                <div class="round-indicator" id="roundIndicator">Round 1: Jeopardy</div>
+            </div>
+
+            <div class="scoreboard" id="scoreboard"></div>
+
+            <div id="jeopardyBoard">
+                <div class="board" id="gameBoard"></div>
+            </div>
+
+            <div id="finalJeopardyBoard" class="hidden">
+                <div class="final-jeopardy">
+                    <div class="final-category" id="finalCategory">The Category Is...</div>
+                    <div class="final-clue hidden" id="finalClue"></div>
+                    <div class="final-answer hidden" id="finalAnswer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for displaying clues -->
+        <div id="clueModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-value" id="modalValue"></div>
+                <div class="modal-clue" id="modalClue"></div>
+                <div id="modalAnswer" class="modal-answer hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game data embedded
+        const GAME_DATA = {
+            round1: {
+                categories: ["Cryptocurrency", "Water & Wastewater", "Pop Culture", "Entertainment", "History"],
+                clues: [
+                    [
+                        { value: 100, clue: "This cryptocurrency, created by an anonymous person or group called Satoshi Nakamoto, was the first decentralized digital currency.", answer: "What is Bitcoin?" },
+                        { value: 100, clue: "This is the most common chemical used in water treatment to kill bacteria and viruses.", answer: "What is chlorine?" },
+                        { value: 100, clue: "This streaming service known for its red 'N' logo produced hit shows like 'Stranger Things' and 'Wednesday'.", answer: "What is Netflix?" },
+                        { value: 100, clue: "This 2023 movie about a doll coming to life starring Margot Robbie became a cultural phenomenon.", answer: "What is Barbie?" },
+                        { value: 100, clue: "This Italian explorer is credited with discovering America in 1492.", answer: "Who is Christopher Columbus?" }
+                    ],
+                    [
+                        { value: 200, clue: "Ethereum is known for introducing these self-executing contracts with the terms directly written into code.", answer: "What are smart contracts?" },
+                        { value: 200, clue: "The pH scale measures this property of water, with 7 being neutral.", answer: "What is acidity (or alkalinity)?" },
+                        { value: 200, clue: "This artist's 'Eras Tour' became the highest-grossing tour of all time in 2023-2024.", answer: "Who is Taylor Swift?" },
+                        { value: 200, clue: "This HBO series about a dysfunctional media family concluded in 2023 after 4 seasons.", answer: "What is Succession?" },
+                        { value: 200, clue: "The Declaration of Independence was signed in this year.", answer: "What is 1776?" }
+                    ],
+                    [
+                        { value: 300, clue: "This term describes the maximum number of coins that will ever exist for a cryptocurrency, Bitcoin's being 21 million.", answer: "What is the supply cap (or maximum supply)?" },
+                        { value: 300, clue: "This process removes suspended particles from water by adding chemicals that cause particles to clump together.", answer: "What is coagulation (or flocculation)?" },
+                        { value: 300, clue: "This social media app owned by Meta allows users to share photos and short videos, formerly known for filters.", answer: "What is Instagram?" },
+                        { value: 300, clue: "This Christopher Nolan film about the creation of the atomic bomb won Best Picture at the 2024 Oscars.", answer: "What is Oppenheimer?" },
+                        { value: 300, clue: "This ancient wonder of the world, located in Egypt, is the only one still standing today.", answer: "What is the Great Pyramid of Giza?" }
+                    ],
+                    [
+                        { value: 400, clue: "This Ethereum co-founder is known for creating the concept of 'world computer' and advocating for decentralized finance.", answer: "Who is Vitalik Buterin?" },
+                        { value: 400, clue: "This federal law, abbreviated SDWA, establishes standards for drinking water quality in the United States.", answer: "What is the Safe Drinking Water Act?" },
+                        { value: 400, clue: "This AI chatbot from OpenAI took the world by storm in late 2022, sparking debates about AI's future.", answer: "What is ChatGPT?" },
+                        { value: 400, clue: "This actor plays both Ken in 'Barbie' and is part of the Marvel Cinematic Universe as a Guardian of the Galaxy.", answer: "Who is Ryan Gosling?" },
+                        { value: 400, clue: "This wall, built in 1961, divided a major European city until it fell in 1989.", answer: "What is the Berlin Wall?" }
+                    ],
+                    [
+                        { value: 500, clue: "This blockchain consensus mechanism, used by newer cryptocurrencies, is more energy-efficient than mining and involves validators 'staking' coins.", answer: "What is Proof of Stake (or PoS)?" },
+                        { value: 500, clue: "This U.S. agency, abbreviated EPA, is responsible for enforcing the Clean Water Act and protecting water resources.", answer: "What is the Environmental Protection Agency?" },
+                        { value: 500, clue: "This term describes when a celebrity or brand is criticized or boycotted on social media for controversial actions.", answer: "What is cancel culture (or being canceled)?" },
+                        { value: 500, clue: "This streaming platform owned by Amazon produced 'The Rings of Power' and streams Thursday Night Football.", answer: "What is Prime Video (or Amazon Prime)?" },
+                        { value: 500, clue: "This 1803 land deal doubled the size of the United States when Thomas Jefferson purchased territory from France.", answer: "What is the Louisiana Purchase?" }
+                    ]
+                ]
+            },
+            round2: {
+                categories: ["Cryptocurrency", "Water & Wastewater", "Pop Culture", "Entertainment", "History"],
+                clues: [
+                    [
+                        { value: 200, clue: "This blockchain platform uses the cryptocurrency SOL and is known for its high-speed transactions.", answer: "What is Solana?" },
+                        { value: 200, clue: "This is the term for treating wastewater to remove contaminants before releasing it back to the environment.", answer: "What is wastewater treatment?" },
+                        { value: 200, clue: "This rapper, known for 'Hotline Bling', started as a teen actor on 'Degrassi'.", answer: "Who is Drake?" },
+                        { value: 200, clue: "This Disney+ series follows a bounty hunter in the Star Wars universe protecting a young alien.", answer: "What is The Mandalorian?" },
+                        { value: 200, clue: "This 'New Deal' president led America through the Great Depression and World War II.", answer: "Who is Franklin D. Roosevelt (or FDR)?" }
+                    ],
+                    [
+                        { value: 400, clue: "These digital assets representing ownership of unique items on the blockchain became a cultural phenomenon in 2021.", answer: "What are NFTs (Non-Fungible Tokens)?" },
+                        { value: 400, clue: "This measurement in parts per million indicates the level of dissolved solids in water, affecting taste and quality.", answer: "What is TDS (Total Dissolved Solids)?" },
+                        { value: 400, clue: "This South Korean Netflix series about desperate people playing deadly games became a global sensation in 2021.", answer: "What is Squid Game?" },
+                        { value: 400, clue: "This franchise returned to theaters in 2022 with 'Maverick', starring Tom Cruise reprising his iconic role.", answer: "What is Top Gun?" },
+                        { value: 400, clue: "This civil rights leader delivered the famous 'I Have a Dream' speech in 1963.", answer: "Who is Martin Luther King Jr.?" }
+                    ],
+                    [
+                        { value: 600, clue: "This cryptocurrency exchange, once the world's largest, collapsed in 2022 amid fraud allegations against founder Sam Bankman-Fried.", answer: "What is FTX?" },
+                        { value: 600, clue: "This type of bacteria, which can cause Legionnaires' disease, grows in warm water systems like cooling towers.", answer: "What is Legionella?" },
+                        { value: 600, clue: "This AI-generated image trend had people imagining themselves as glamorous magazine covers in 2023.", answer: "What are AI headshots (or Lensa AI portraits)?" },
+                        { value: 600, clue: "This actor won his first Oscar for 'Everything Everywhere All at Once' and is known for playing a Marvel villain.", answer: "Who is Ke Huy Quan?" },
+                        { value: 600, clue: "This pandemic disease killed an estimated 50-100 million people worldwide between 1918 and 1920.", answer: "What is the Spanish Flu?" }
+                    ],
+                    [
+                        { value: 800, clue: "This term describes when a blockchain splits into two separate chains, like when Bitcoin Cash separated from Bitcoin.", answer: "What is a fork (or hard fork)?" },
+                        { value: 800, clue: "This crisis in Flint, Michigan, began in 2014 when corrosive water leached this toxic metal from pipes.", answer: "What is lead?" },
+                        { value: 800, clue: "This entrepreneur bought Twitter in 2022 and renamed it this single letter in 2023.", answer: "What is X?" },
+                        { value: 800, clue: "This 2024 video game adaptation film starring Jack Black became one of the year's biggest animated hits.", answer: "What is The Super Mario Bros. Movie?" },
+                        { value: 800, clue: "This Soviet satellite, launched in 1957, was the first artificial satellite to orbit Earth, starting the Space Race.", answer: "What is Sputnik?" }
+                    ],
+                    [
+                        { value: 1000, clue: "This ERC standard on Ethereum defines the common interface for fungible tokens, making them interchangeable.", answer: "What is ERC-20?" },
+                        { value: 1000, clue: "This process uses membranes to remove ions, molecules, and larger particles from water, often used in desalination.", answer: "What is reverse osmosis?" },
+                        { value: 1000, clue: "This term describes the practice of companies promoting false environmental claims, named after a color.", answer: "What is greenwashing?" },
+                        { value: 1000, clue: "This streaming service launched by Warner Bros. Discovery merged with Discovery+ in 2023.", answer: "What is Max (or HBO Max)?" },
+                        { value: 1000, clue: "This 1969 event, broadcast to millions, saw Neil Armstrong become the first person to walk on the moon.", answer: "What is Apollo 11 (or the moon landing)?" }
+                    ]
+                ]
+            },
+            final: {
+                category: "Innovation & Technology",
+                clue: "In 2023, this company founded by Sam Altman was valued at over $80 billion after releasing a chatbot that revolutionized how people interact with artificial intelligence.",
+                answer: "What is OpenAI?"
+            }
+        };
+
+        let lastUpdate = 0;
+
+        // Initialize
+        function init() {
+            loadAndRender();
+            setInterval(loadAndRender, 200);
+        }
+
+        // Load game state and render
+        function loadAndRender() {
+            const updateTime = localStorage.getItem('jeopardy_lastUpdate');
+            if (updateTime && parseInt(updateTime) > lastUpdate) {
+                lastUpdate = parseInt(updateTime);
+                const gameState = JSON.parse(localStorage.getItem('jeopardy_gameState'));
+                
+                if (gameState && gameState.gameStarted) {
+                    document.getElementById('waitingScreen').classList.add('hidden');
+                    document.getElementById('gameDisplay').classList.remove('hidden');
+                    renderGame(gameState);
+                }
+            }
+        }
+
+        // Render game
+        function renderGame(gameState) {
+            // Update round indicator
+            document.getElementById('roundIndicator').textContent = 
+                gameState.currentRound === 1 ? 'Round 1: Jeopardy' :
+                gameState.currentRound === 2 ? 'Round 2: Double Jeopardy' :
+                'Final Jeopardy';
+
+            // Render scoreboard
+            renderScoreboard(gameState);
+
+            // Render board or final jeopardy
+            if (gameState.currentRound <= 2) {
+                document.getElementById('jeopardyBoard').classList.remove('hidden');
+                document.getElementById('finalJeopardyBoard').classList.add('hidden');
+                renderBoard(gameState);
+            } else {
+                document.getElementById('jeopardyBoard').classList.add('hidden');
+                document.getElementById('finalJeopardyBoard').classList.remove('hidden');
+                renderFinalJeopardy(gameState);
+            }
+
+            // Show/hide clue modal
+            if (gameState.currentClue) {
+                showClueModal(gameState);
+            } else {
+                document.getElementById('clueModal').classList.remove('active');
+            }
+        }
+
+        // Render scoreboard
+        function renderScoreboard(gameState) {
+            const scoreboard = document.getElementById('scoreboard');
+            scoreboard.innerHTML = gameState.players.map((player, idx) => `
+                <div class="player ${idx === gameState.activePlayer ? 'active' : ''}">
+                    <div class="player-name">${player.name}</div>
+                    <div class="player-score">$${player.score}</div>
+                </div>
+            `).join('');
+        }
+
+        // Render board
+        function renderBoard(gameState) {
+            const boardData = gameState.currentRound === 1 ? GAME_DATA.round1 : GAME_DATA.round2;
+            const roundKey = `round${gameState.currentRound}`;
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+
+            // Render categories
+            boardData.categories.forEach(category => {
+                const catDiv = document.createElement('div');
+                catDiv.className = 'category';
+                catDiv.textContent = category;
+                board.appendChild(catDiv);
+            });
+
+            // Render clues
+            boardData.clues.forEach((row, rowIdx) => {
+                row.forEach((clue, colIdx) => {
+                    const clueDiv = document.createElement('div');
+                    const clueId = `${rowIdx}-${colIdx}`;
+                    clueDiv.className = 'clue';
+                    
+                    if (gameState.usedClues[roundKey]?.includes(clueId)) {
+                        clueDiv.classList.add('used');
+                        clueDiv.textContent = '';
+                    } else {
+                        clueDiv.textContent = `$${clue.value}`;
+                        clueDiv.onclick = () => handleClueClick(rowIdx, colIdx, clue, gameState);
+                    }
+                    
+                    board.appendChild(clueDiv);
+                });
+            });
+        }
+
+        // Handle clue click
+        function handleClueClick(row, col, clue, gameState) {
+            gameState.currentClue = { row, col, value: clue.value, clue: clue.clue, answer: clue.answer };
+            gameState.showAnswer = false;
+            localStorage.setItem('jeopardy_gameState', JSON.stringify(gameState));
+            
+            // Notify host
+            localStorage.setItem('jeopardy_displayAction', JSON.stringify({
+                type: 'clueClicked',
+                row: row,
+                col: col,
+                value: clue.value,
+                clue: clue.clue,
+                answer: clue.answer
+            }));
+        }
+
+        // Show clue modal
+        function showClueModal(gameState) {
+            document.getElementById('modalValue').textContent = `$${gameState.currentClue.value}`;
+            document.getElementById('modalClue').textContent = gameState.currentClue.clue;
+            
+            const answerDiv = document.getElementById('modalAnswer');
+            if (gameState.showAnswer) {
+                answerDiv.textContent = gameState.currentClue.answer;
+                answerDiv.classList.remove('hidden');
+            } else {
+                answerDiv.classList.add('hidden');
+            }
+            
+            document.getElementById('clueModal').classList.add('active');
+        }
+
+        // Render Final Jeopardy
+        function renderFinalJeopardy(gameState) {
+            document.getElementById('finalCategory').textContent = 
+                `The Category Is: ${GAME_DATA.final.category}`;
+            
+            const clueDiv = document.getElementById('finalClue');
+            const answerDiv = document.getElementById('finalAnswer');
+            
+            if (gameState.showAnswer) {
+                clueDiv.classList.remove('hidden');
+                clueDiv.textContent = GAME_DATA.final.clue;
+                answerDiv.classList.remove('hidden');
+                answerDiv.textContent = GAME_DATA.final.answer;
+            } else if (gameState.currentClue && gameState.currentClue.showClue) {
+                clueDiv.classList.remove('hidden');
+                clueDiv.textContent = GAME_DATA.final.clue;
+                answerDiv.classList.add('hidden');
+            } else {
+                clueDiv.classList.add('hidden');
+                answerDiv.classList.add('hidden');
+            }
+        }
+
+        // Start on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

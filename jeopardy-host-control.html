@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeopardy Host Control Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: rgba(76,175,80,0.2);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #4CAF50;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+
+        .launch-btn {
+            padding: 15px 40px;
+            font-size: 1.3em;
+            background: #ffd700;
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .launch-btn:hover {
+            background: #ffed4e;
+            transform: scale(1.05);
+        }
+
+        .launch-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controls-panel {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-section {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .control-section h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: #ffd700;
+            color: #0c0c52;
+        }
+
+        .btn-primary:hover {
+            background: #ffed4e;
+        }
+
+        .btn-secondary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn-small {
+            padding: 5px 15px;
+            font-size: 0.9em;
+        }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .player-card {
+            background: rgba(255,255,255,0.15);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .player-card.active {
+            background: rgba(255,215,0,0.3);
+            border: 2px solid #ffd700;
+        }
+
+        .player-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .player-score {
+            font-size: 1.8em;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .current-clue-panel {
+            background: rgba(255,215,0,0.1);
+            border: 2px solid #ffd700;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .current-clue-panel h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .answer-box {
+            background: rgba(76,175,80,0.2);
+            border: 2px solid #4CAF50;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 1.3em;
+            color: #4CAF50;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .clue-text {
+            font-size: 1.2em;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .setup-form {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        .setup-form input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 2px solid #ffd700;
+            font-size: 1em;
+            background: rgba(255,255,255,0.9);
+            color: #000;
+        }
+
+        .login-form {
+            background: rgba(255,255,255,0.1);
+            padding: 40px;
+            border-radius: 10px;
+            max-width: 400px;
+            margin: 100px auto;
+            text-align: center;
+        }
+
+        .login-form input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 5px;
+            border: 2px solid #ffd700;
+            font-size: 1em;
+            background: rgba(255,255,255,0.9);
+            color: #000;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 10px;
+        }
+
+        .status-connected {
+            background: #4CAF50;
+            box-shadow: 0 0 10px #4CAF50;
+        }
+
+        .status-disconnected {
+            background: #f44336;
+        }
+
+        .wager-display {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 5px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .board-preview {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .preview-cell {
+            background: rgba(12,12,82,0.5);
+            border: 1px solid #ffd700;
+            padding: 10px 5px;
+            text-align: center;
+            font-size: 0.8em;
+            border-radius: 3px;
+        }
+
+        .preview-cell.used {
+            background: rgba(100,100,100,0.5);
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Screen -->
+        <div id="loginScreen">
+            <div class="login-form">
+                <h1 style="color: #4CAF50; margin-bottom: 30px;">🎮 HOST CONTROL PANEL 🎮</h1>
+                <input type="password" id="hostPassword" placeholder="Enter Host Password" onkeypress="if(event.key==='Enter') hostLogin()">
+                <button class="btn btn-primary" onclick="hostLogin()" style="width: 100%; margin-top: 10px;">Login</button>
+                <p style="margin-top: 20px; font-size: 0.9em; color: #ccc;">Password: <strong>jeopardy2025</strong></p>
+            </div>
+        </div>
+
+        <!-- Main Control Panel -->
+        <div id="controlPanel" class="hidden">
+            <div class="header">
+                <h1>🎯 JEOPARDY HOST CONTROL PANEL</h1>
+                <p style="margin: 10px 0;">Player Display Status: <span id="displayStatus">Not Launched</span><span class="status-indicator status-disconnected" id="statusDot"></span></p>
+                <button class="launch-btn" id="launchBtn" onclick="launchPlayerDisplay()">
+                    🚀 Launch Player Display Window
+                </button>
+                <p style="font-size: 0.9em; color: #ccc; margin-top: 10px;">
+                    Share the Player Display window to X Spaces (players won't see answers)
+                </p>
+            </div>
+
+            <!-- Setup Screen -->
+            <div id="setupScreen">
+                <div class="setup-form">
+                    <h2 style="margin-bottom: 20px; text-align: center; color: #ffd700;">Game Setup</h2>
+                    <div id="playerInputs">
+                        <input type="text" class="player-input" placeholder="Player 1 Name">
+                        <input type="text" class="player-input" placeholder="Player 2 Name">
+                        <input type="text" class="player-input" placeholder="Player 3 Name">
+                        <input type="text" class="player-input" placeholder="Player 4 Name">
+                        <input type="text" class="player-input" placeholder="Player 5 Name">
+                    </div>
+                    <button class="btn btn-secondary" onclick="addPlayerInput()" style="width: 100%; margin-top: 10px;">+ Add Player</button>
+                    <button class="btn btn-primary" onclick="startGame()" style="width: 100%; margin-top: 20px; font-size: 1.2em;">Start Game</button>
+                </div>
+            </div>
+
+            <!-- Game Control Screen -->
+            <div id="gameControl" class="hidden">
+                <div class="controls-panel">
+                    <div class="control-section">
+                        <h3>Game Controls</h3>
+                        <button class="btn btn-secondary" onclick="nextRound()">Next Round</button>
+                        <button class="btn btn-danger" onclick="resetGame()">Reset Game</button>
+                        <button class="btn btn-primary" onclick="logout()">Logout</button>
+                        <div style="margin-top: 15px; color: #ffd700;">
+                            <strong>Current Round:</strong> <span id="roundStatus">Round 1</span>
+                        </div>
+                    </div>
+
+                    <div class="control-section">
+                        <h3>Scoreboard - Select Active Player</h3>
+                        <div class="scoreboard" id="scoreboard"></div>
+                    </div>
+
+                    <div class="control-section" id="clueSection" class="hidden">
+                        <h3>Current Clue</h3>
+                        <div id="currentClueDisplay"></div>
+                    </div>
+
+                    <div class="control-section">
+                        <h3>Board Status</h3>
+                        <div class="board-preview" id="boardPreview"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const HOST_PASSWORD = "jeopardy2025";
+        let playerDisplayWindow = null;
+        let syncInterval = null;
+
+        // Game State
+        let gameState = {
+            currentRound: 1,
+            players: [],
+            activePlayer: 0,
+            usedClues: { round1: [], round2: [] },
+            currentClue: null,
+            showAnswer: false,
+            finalWagers: {},
+            finalScored: [],
+            gameStarted: false
+        };
+
+        // Initialize
+        function init() {
+            loadGameState();
+            startSync();
+        }
+
+        // Host login
+        function hostLogin() {
+            const password = document.getElementById('hostPassword').value;
+            if (password === HOST_PASSWORD) {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('controlPanel').classList.remove('hidden');
+                init();
+            } else {
+                alert('Incorrect password!');
+            }
+        }
+
+        // Launch player display
+        function launchPlayerDisplay() {
+            if (playerDisplayWindow && !playerDisplayWindow.closed) {
+                playerDisplayWindow.focus();
+                return;
+            }
+
+            playerDisplayWindow = window.open(
+                'jeopardy-player-display.html',
+                'PlayerDisplay',
+                'width=1920,height=1080,toolbar=no,location=no,status=no,menubar=no,scrollbars=no'
+            );
+
+            if (playerDisplayWindow) {
+                document.getElementById('displayStatus').textContent = 'Connected';
+                document.getElementById('statusDot').className = 'status-indicator status-connected';
+                document.getElementById('launchBtn').textContent = '✓ Player Display Launched';
+                document.getElementById('launchBtn').disabled = false;
+                
+                // Check if window is still open
+                const checkWindow = setInterval(() => {
+                    if (playerDisplayWindow.closed) {
+                        document.getElementById('displayStatus').textContent = 'Disconnected';
+                        document.getElementById('statusDot').className = 'status-indicator status-disconnected';
+                        document.getElementById('launchBtn').textContent = '🚀 Launch Player Display Window';
+                        document.getElementById('launchBtn').disabled = false;
+                        clearInterval(checkWindow);
+                    }
+                }, 1000);
+            } else {
+                alert('Please allow popups for this site!');
+            }
+        }
+
+        // Save game state to localStorage
+        function saveGameState() {
+            localStorage.setItem('jeopardy_gameState', JSON.stringify(gameState));
+            localStorage.setItem('jeopardy_lastUpdate', Date.now().toString());
+        }
+
+        // Load game state
+        function loadGameState() {
+            const saved = localStorage.getItem('jeopardy_gameState');
+            if (saved) {
+                gameState = JSON.parse(saved);
+                if (gameState.gameStarted) {
+                    document.getElementById('setupScreen').classList.add('hidden');
+                    document.getElementById('gameControl').classList.remove('hidden');
+                    renderControls();
+                }
+            }
+        }
+
+        // Start sync
+        function startSync() {
+            syncInterval = setInterval(saveGameState, 100);
+        }
+
+        // Add player input
+        function addPlayerInput() {
+            const playerInputs = document.getElementById('playerInputs');
+            const currentInputs = playerInputs.querySelectorAll('.player-input').length;
+            if (currentInputs < 8) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'player-input';
+                input.placeholder = `Player ${currentInputs + 1} Name`;
+                playerInputs.appendChild(input);
+            }
+        }
+
+        // Start game
+        function startGame() {
+            const inputs = document.querySelectorAll('.player-input');
+            const names = Array.from(inputs)
+                .map(input => input.value.trim())
+                .filter(name => name !== '');
+
+            if (names.length < 2) {
+                alert('Please enter at least 2 player names!');
+                return;
+            }
+
+            gameState.players = names.map(name => ({ name, score: 0 }));
+            gameState.gameStarted = true;
+            
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('gameControl').classList.remove('hidden');
+            
+            saveGameState();
+            renderControls();
+        }
+
+        // Render controls
+        function renderControls() {
+            renderScoreboard();
+            renderBoardPreview();
+            document.getElementById('roundStatus').textContent = 
+                gameState.currentRound === 1 ? 'Round 1: Jeopardy' :
+                gameState.currentRound === 2 ? 'Round 2: Double Jeopardy' :
+                'Final Jeopardy';
+        }
+
+        // Render scoreboard
+        function renderScoreboard() {
+            const scoreboard = document.getElementById('scoreboard');
+            scoreboard.innerHTML = gameState.players.map((player, idx) => `
+                <div class="player-card ${idx === gameState.activePlayer ? 'active' : ''}">
+                    <div class="player-name">${player.name}</div>
+                    <div class="player-score">$${player.score}</div>
+                    <button class="btn btn-secondary btn-small" onclick="selectPlayer(${idx})">
+                        ${idx === gameState.activePlayer ? '✓ Active' : 'Select'}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Select player
+        function selectPlayer(idx) {
+            gameState.activePlayer = idx;
+            saveGameState();
+            renderScoreboard();
+        }
+
+        // Render board preview
+        function renderBoardPreview() {
+            const preview = document.getElementById('boardPreview');
+            const roundKey = `round${gameState.currentRound}`;
+            
+            if (gameState.currentRound > 2) {
+                preview.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #ffd700;">Final Jeopardy Round</div>';
+                return;
+            }
+
+            const values = gameState.currentRound === 1 ? 
+                [100, 200, 300, 400, 500] : 
+                [200, 400, 600, 800, 1000];
+
+            let html = '';
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const clueId = `${row}-${col}`;
+                    const isUsed = gameState.usedClues[roundKey]?.includes(clueId);
+                    html += `<div class="preview-cell ${isUsed ? 'used' : ''}">${isUsed ? '✓' : '$' + values[row]}</div>`;
+                }
+            }
+            preview.innerHTML = html;
+        }
+
+        // Show clue control (called from player display)
+        function showClueControl(row, col, value, clue, answer) {
+            const section = document.getElementById('clueSection');
+            section.classList.remove('hidden');
+            
+            document.getElementById('currentClueDisplay').innerHTML = `
+                <div class="clue-text"><strong>Value:</strong> $${value}</div>
+                <div class="clue-text"><strong>Clue:</strong> ${clue}</div>
+                <div class="answer-box"><strong>ANSWER (HOST ONLY):</strong><br>${answer}</div>
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn btn-primary" onclick="revealAnswer(${row}, ${col}, ${value})">Reveal Answer to Players</button>
+                    <button class="btn btn-secondary" onclick="awardPoints(${value})">✓ Correct (+$${value})</button>
+                    <button class="btn btn-danger" onclick="awardPoints(-${value})">✗ Wrong (-$${value})</button>
+                    <button class="btn btn-secondary" onclick="closeClue()">Close Clue</button>
+                </div>
+            `;
+        }
+
+        // Reveal answer
+        function revealAnswer(row, col, value) {
+            gameState.showAnswer = true;
+            saveGameState();
+        }
+
+        // Award points
+        function awardPoints(amount) {
+            gameState.players[gameState.activePlayer].score += amount;
+            saveGameState();
+            renderScoreboard();
+        }
+
+        // Close clue
+        function closeClue() {
+            if (gameState.currentClue) {
+                const roundKey = `round${gameState.currentRound}`;
+                const clueId = `${gameState.currentClue.row}-${gameState.currentClue.col}`;
+                if (!gameState.usedClues[roundKey]) {
+                    gameState.usedClues[roundKey] = [];
+                }
+                if (!gameState.usedClues[roundKey].includes(clueId)) {
+                    gameState.usedClues[roundKey].push(clueId);
+                }
+            }
+            
+            gameState.currentClue = null;
+            gameState.showAnswer = false;
+            document.getElementById('clueSection').classList.add('hidden');
+            saveGameState();
+            renderBoardPreview();
+        }
+
+        // Next round
+        function nextRound() {
+            if (gameState.currentRound === 1) {
+                if (confirm('Move to Round 2: Double Jeopardy?')) {
+                    gameState.currentRound = 2;
+                    saveGameState();
+                    renderControls();
+                }
+            } else if (gameState.currentRound === 2) {
+                if (confirm('Move to Final Jeopardy?')) {
+                    gameState.currentRound = 3;
+                    saveGameState();
+                    renderControls();
+                }
+            }
+        }
+
+        // Reset game
+        function resetGame() {
+            if (confirm('Reset entire game?')) {
+                gameState = {
+                    currentRound: 1,
+                    players: [],
+                    activePlayer: 0,
+                    usedClues: { round1: [], round2: [] },
+                    currentClue: null,
+                    showAnswer: false,
+                    finalWagers: {},
+                    finalScored: [],
+                    gameStarted: false
+                };
+                saveGameState();
+                document.getElementById('gameControl').classList.add('hidden');
+                document.getElementById('setupScreen').classList.remove('hidden');
+                document.getElementById('playerInputs').innerHTML = `
+                    <input type="text" class="player-input" placeholder="Player 1 Name">
+                    <input type="text" class="player-input" placeholder="Player 2 Name">
+                    <input type="text" class="player-input" placeholder="Player 3 Name">
+                    <input type="text" class="player-input" placeholder="Player 4 Name">
+                    <input type="text" class="player-input" placeholder="Player 5 Name">
+                `;
+            }
+        }
+
+        // Logout
+        function logout() {
+            if (confirm('Logout?')) {
+                location.reload();
+            }
+        }
+
+        // Listen for messages from player display
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'jeopardy_displayAction') {
+                const action = JSON.parse(e.newValue);
+                if (action.type === 'clueClicked') {
+                    showClueControl(action.row, action.col, action.value, action.clue, action.answer);
+                }
+                localStorage.removeItem('jeopardy_displayAction');
+            }
+        });
+    </script>
+</body>
+</html>
